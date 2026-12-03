@@ -1,0 +1,147 @@
+﻿FUNCTION_BLOCK "FB_Medida"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR 
+      Etapa : Int;
+      T_Estable {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;   // Temporizador de 400 ms de la etapa 1
+      AlturaBG2 : Real;   // Altura medida por BG2
+      AlturaBG3 : Real;   // Altura medida por BG3
+      Dif : Real;   // AlturaBG3 - AlturaBG2
+      DifMm : Real;   // Dif en las unidades del grupo (mm)
+      RangoMin : Real;   // Limite inferior usado (del tag o por defecto), mm
+      RangoMax : Real;   // Limite superior usado (del tag o por defecto), mm
+      PiezaOK : Bool;   // Resultado guardado: pieza bien
+      PiezaMal : Bool;   // Resultado guardado: pieza mal
+      SinTapa : Bool;   // Alarma: palet sin tapa retenido (etapa 3)
+      Codigo : Int;   // Diferencia para el tag: mm x 100
+      CodError : Byte;   // Codigo de error de la pieza
+   END_VAR
+
+   VAR_TEMP 
+      Ahora : DTL;
+      RetVal : Int;
+   END_VAR
+
+   VAR CONSTANT 
+      ESCALA_MM : Real := 10.0;   // PROVISIONAL: mm del grupo = Dif x 10 (confirmar con Joni)
+      RANGO_MIN_DEF : Real := 12.0;   // Rango por defecto si el tag no trae uno valido, mm
+      RANGO_MAX_DEF : Real := 22.0;   // Rango por defecto si el tag no trae uno valido, mm
+      ESTA_ESTACION : Byte := 16#02;   // Medida
+      SIGUIENTE_ESTACION : Byte := 16#03;   // Taladrado
+      ERR_BAJO : Byte := 16#21;   // PROVISIONAL: por debajo del minimo (doble tapa, solo palet)
+      ERR_ALTO : Byte := 16#22;   // PROVISIONAL: por encima del maximo
+      ERR_REVES : Byte := 16#23;   // PROVISIONAL: diferencia negativa, tapa al reves
+   END_VAR
+
+
+BEGIN
+	//Temporizador de la etapa 1 (tiempo para que se estabilice la medida)
+	#T_Estable(IN := (#Etapa = 1), PT := T#400ms);
+	
+	//Forzado: emergencia
+	IF "DB_Senales".Emergencia THEN
+	    #Etapa := 0;
+	    #PiezaOK := FALSE;
+	    #PiezaMal := FALSE;
+	END_IF;
+	
+	CASE #Etapa OF
+	    0://Reposo
+	        IF "DB_Senales".Trabajar AND ("DB_Senales".TagLeido.EstadoPieza = 16#00) THEN
+	            #Etapa := 1; //Pieza buena hasta ahora: se mide
+	        ELSIF "DB_Senales".Trabajar AND ("DB_Senales".TagLeido.EstadoPieza <> 16#00) THEN
+	            #Etapa := 4; //Pieza ya rechazada por otra estacion: no se mide
+	        END_IF;
+	    1://Midiendo
+	        IF #T_Estable.Q AND "iPiezaEnPosicion" THEN
+	            #Etapa := 2; //La fibra ve la tapa
+	        ELSIF #T_Estable.Q AND NOT "iPiezaEnPosicion" THEN
+	            #Etapa := 3; //Sin tapa
+	        END_IF;
+	    2://Medida hecha
+	        IF NOT "DB_Senales".Trabajar THEN
+	            #Etapa := 0;
+	        END_IF;
+	    3://Sin tapa: el palet se queda en el stopper
+	        IF "iRearme" AND "iPiezaEnPosicion" THEN
+	            #Etapa := 1; //Han puesto la tapa y pulsado rearme: se vuelve a medir
+	        END_IF;
+	    4://Pieza ya rechazada
+	        IF NOT "DB_Senales".Trabajar THEN
+	            #Etapa := 0;
+	        END_IF;
+	END_CASE;
+	
+	//Respuesta a la estacion, piloto amarillo y alarma
+	"oLuzAmarilla" := (#Etapa = 1);
+	"DB_Senales".TrabajoHecho := (#Etapa = 2) OR (#Etapa = 4);
+	#SinTapa := (#Etapa = 3);
+	
+	//Etapa 1: alturas y diferencia
+	IF #Etapa = 1 THEN
+	    #PiezaOK := FALSE;
+	    #PiezaMal := FALSE;
+	    #AlturaBG2 := 8.08 + (INT_TO_REAL(WORD_TO_INT("iwBG2" AND 16#0FFF)) - 780.0) * (26.40 - 8.08) / (2541.0 - 780.0);
+	    #AlturaBG3 := 8.08 + (INT_TO_REAL(WORD_TO_INT("iwBG3" AND 16#0FFF)) - 780.0) * (26.78 - 8.08) / (2551.0 - 780.0);
+	    #Dif := #AlturaBG3 - #AlturaBG2;
+	    #DifMm := #Dif * #ESCALA_MM;
+	END_IF;
+	
+	//Etapa 2: decidir con el rango que trae el tag
+	IF #Etapa = 2 THEN
+	    //Rango que escribe Front Cover; si no es valido (tag sin datos), el de por defecto
+	    IF "DB_Senales".TagLeido.RangoMax > "DB_Senales".TagLeido.RangoMin THEN
+	        #RangoMin := "DB_Senales".TagLeido.RangoMin;
+	        #RangoMax := "DB_Senales".TagLeido.RangoMax;
+	    ELSE
+	        #RangoMin := #RANGO_MIN_DEF;
+	        #RangoMax := #RANGO_MAX_DEF;
+	    END_IF;
+	    #PiezaOK := (#DifMm >= #RangoMin) AND (#DifMm <= #RangoMax);
+	    #PiezaMal := NOT #PiezaOK;
+	    #Codigo := REAL_TO_INT(#DifMm * 100.0);
+	    IF #Dif < 0.0 THEN
+	        #CodError := #ERR_REVES;
+	    ELSIF #DifMm < #RangoMin THEN
+	        #CodError := #ERR_BAJO;
+	    ELSIF #DifMm > #RangoMax THEN
+	        #CodError := #ERR_ALTO;
+	    ELSE
+	        #CodError := 16#00;
+	    END_IF;
+	END_IF;
+	
+	//Etapa 4: la pieza ya viene rechazada
+	IF #Etapa = 4 THEN
+	    #PiezaOK := FALSE;
+	    #PiezaMal := TRUE;
+	END_IF;
+	
+	//Etapas 2 y 4: preparar lo que se graba en el tag
+	IF (#Etapa = 2) OR (#Etapa = 4) THEN
+	    "DB_Senales".TagEscribir := "DB_Senales".TagLeido; //Copia todo lo leido (bytes 2-29)
+	    "DB_Senales".TagEscribir.UltimaEstacion := #ESTA_ESTACION;
+	    "DB_Senales".TagEscribir.SiguienteEstacion := #SIGUIENTE_ESTACION;
+	    #RetVal := RD_SYS_T(#Ahora); //Mismo reloj que usa Front Cover
+	    "DB_Senales".TagEscribir.TiempoDia := USINT_TO_BYTE(#Ahora.DAY);
+	    "DB_Senales".TagEscribir.TiempoHora := USINT_TO_BYTE(#Ahora.HOUR);
+	    "DB_Senales".TagEscribir.TiempoMin := USINT_TO_BYTE(#Ahora.MINUTE);
+	    "DB_Senales".TagEscribir.TiempoSeg := USINT_TO_BYTE(#Ahora.SECOND);
+	END_IF;
+	IF #Etapa = 2 THEN
+	    "DB_Senales".TagEscribir.Diferencia := #Codigo;
+	    IF #PiezaMal THEN //Somos la primera estacion que la rechaza
+	        "DB_Senales".TagEscribir.EstadoPieza := 16#01;
+	        "DB_Senales".TagEscribir.CodigoError := #CodError;
+	    END_IF;
+	END_IF;
+	
+	//Al salir el palet se apagan los pilotos
+	IF "DB_Senales".PaletEvacuado THEN
+	    #PiezaOK := FALSE;
+	    #PiezaMal := FALSE;
+	END_IF;
+	"oLuzVerde" := #PiezaOK;
+	"oLuzRoja" := (#PiezaMal AND "Clock_1Hz") OR (#Etapa = 3); //Parpadea: pieza mal. Fija: falta la tapa
+END_FUNCTION_BLOCK
+
