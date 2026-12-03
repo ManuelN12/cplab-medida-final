@@ -1,0 +1,19 @@
+﻿TYPE "UDT_TagMedida"
+VERSION : 0.1
+   STRUCT
+      UltimaEstacion : Byte;   // Tag byte 2 - Generico
+      SiguienteEstacion : Byte;   // Tag byte 3 - Generico
+      TiempoDia : Byte;   // Tag byte 4 - Generico
+      TiempoHora : Byte;   // Tag byte 5 - Generico
+      TiempoMin : Byte;   // Tag byte 6 - Generico
+      TiempoSeg : Byte;   // Tag byte 7 - Generico
+      EstadoPieza : Byte;   // Tag byte 8 - 0 = OK, 1 = ERROR
+      CodigoError : Byte;   // Tag byte 9 - lo escribe la estacion que pone EstadoPieza a 1
+      FrontCover : Array[0..9] of Byte;   // Tag bytes 10-19 - bloque de Front Cover (solo se copia)
+      RangoMax : Real;   // Tag bytes 20-23 - lo escribe Front Cover
+      RangoMin : Real;   // Tag bytes 24-27 - lo escribe Front Cover
+      Diferencia : Int;   // Tag bytes 28-29 - lo escribe Medida
+   END_STRUCT;
+
+END_TYPE
+
