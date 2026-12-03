@@ -1,0 +1,19 @@
+﻿DATA_BLOCK "DB_HMI"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+   VAR 
+      Marcha : Bool;   // Pulsador de pantalla: marcha
+      Paro : Bool;   // Pulsador de pantalla: paro (1 = pulsado)
+      Rearme : Bool;   // Pulsador de pantalla: rearme
+      Mantenimiento : Bool;   // Interruptor de pantalla: pedir modo mantenimiento
+      Man_CintaDer : Bool;   // Mantenimiento: mover la cinta (mientras se pulsa)
+      Man_StopperAbajo : Bool;   // Mantenimiento: bajar el stopper (mientras se pulsa)
+      Man_Pilotos : Bool;   // Mantenimiento: probar los pilotos (mientras se pulsa)
+   END_VAR
+
+
+BEGIN
+
+END_DATA_BLOCK
+

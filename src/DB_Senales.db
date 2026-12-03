@@ -1,0 +1,31 @@
+﻿DATA_BLOCK "DB_Senales"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+   VAR 
+      Emergencia : Bool;
+      CicloManual : Bool;
+      CicloAuto : Bool;
+      FinCiclo : Bool;
+      Posicionar : Bool;
+      PaletPosicionado : Bool;
+      Evacuar : Bool;
+      PaletEvacuado : Bool;
+      Leer : Bool;
+      Leido : Bool;
+      Escribir : Bool;
+      Escrito : Bool;
+      ErrorRFID : Bool;
+      CodigoError : Byte;
+      Trabajar : Bool;
+      TrabajoHecho : Bool;
+      TagLeido : "UDT_TagMedida";   // Tag bytes 2-29 tal como se leyeron
+      TagEscribir : "UDT_TagMedida";   // Tag bytes 2-29 a grabar
+      Mantenimiento : Bool;   // Modos -> Cinta y Medida: modo mantenimiento activo
+   END_VAR
+
+
+BEGIN
+
+END_DATA_BLOCK
+

@@ -2,6 +2,7 @@
 tia/**/TMP/
 tia/**/Logs/
 tia/**/IM/SearchIndex/
+tia/**/IM/HMI/C/
 *.db-journal
 
 # Proyectos archivados y comprimidos: se guardan fuera del repositorio
