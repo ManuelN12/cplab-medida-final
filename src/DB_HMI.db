@@ -10,6 +10,7 @@ NON_RETAIN
       Man_CintaDer : Bool;   // Mantenimiento: mover la cinta (mientras se pulsa)
       Man_StopperAbajo : Bool;   // Mantenimiento: bajar el stopper (mientras se pulsa)
       Man_Pilotos : Bool;   // Mantenimiento: probar los pilotos (mientras se pulsa)
+      ResetContadores : Bool;   // Pulsador de pantalla: poner a cero contadores y tiempo de ciclo
    END_VAR
 
 

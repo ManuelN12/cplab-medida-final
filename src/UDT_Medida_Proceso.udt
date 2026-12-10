@@ -1,0 +1,33 @@
+﻿TYPE "UDT_Medida_Proceso"
+VERSION : 0.1
+   STRUCT
+      Estado : Int;   // = etapa de FB_Modos: 0 sin rearmar, 1 preparado, 2 manual, 3 auto, 4 parando, 5 emergencia, 6 mantenimiento
+      EtapaEstacion : Int;   // Etapa de FB_Estacion
+      EtapaCinta : Int;   // Etapa de FB_Cinta
+      EtapaRFID : Int;   // Etapa de FB_RFID
+      EtapaMedida : Int;   // Etapa de FB_Medida
+      UltimaDiferencia : Int;   // Ultima diferencia grabada en el tag (mm x 100)
+      AlturaBG2 : Real;   // Altura medida por BG2
+      AlturaBG3 : Real;   // Altura medida por BG3
+      DifMm : Real;   // Diferencia BG3 - BG2 en mm
+      RangoMin : Real;   // Limite inferior usado, mm
+      RangoMax : Real;   // Limite superior usado, mm
+      PiezasOK : DInt;   // Piezas medidas bien
+      PiezasMal : DInt;   // Piezas medidas mal (no cuenta las que ya venian rechazadas)
+      TiempoCicloMs : DInt;   // Duracion del ultimo ciclo de la estacion, ms
+      Alarmas : Word;   // Bit 0 emergencia, 1 sin tapa, 2 error RFID, 3 pieza mal, 4 pieza ya rechazada
+      CodigoErrorPieza : Byte;   // Codigo de error de la ultima pieza mal (16#21/22/23)
+      CodigoErrorRFID : Byte;   // Codigo de error del lector RFID
+      PaletEntrada : Bool;   // Sensor de palet en la entrada
+      PaletStopper : Bool;   // Sensor de palet en el stopper
+      PaletSalida : Bool;   // Sensor de palet en la salida
+      TapaDetectada : Bool;   // Fibra BG1
+      CintaMarcha : Bool;   // Cinta en marcha
+      StopperAbajo : Bool;   // Stopper bajado
+      LuzRoja : Bool;
+      LuzAmarilla : Bool;
+      LuzVerde : Bool;
+   END_STRUCT;
+
+END_TYPE
+

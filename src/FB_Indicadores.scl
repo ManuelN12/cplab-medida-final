@@ -1,0 +1,90 @@
+﻿FUNCTION_BLOCK "FB_Indicadores"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR 
+      PiezaOKAnt : Bool;   // Para el flanco de pieza bien
+      PiezaMalAnt : Bool;   // Para el flanco de pieza mal
+      EnCicloAnt : Bool;   // Para el flanco de inicio de ciclo
+      FinCicloAnt : Bool;   // Para el flanco de fin de ciclo
+      tInicio : Time;   // Instante de inicio del ciclo (TIME_TCK)
+   END_VAR
+
+   VAR_TEMP 
+      EnCiclo : Bool;
+      FinCiclo : Bool;
+   END_VAR
+
+
+BEGIN
+	//Bloque de calculo (no es un GRAFCET): reune en DB_Proceso los datos
+	//que se envian a la pasarela y que muestra el HMI
+	
+	//Estado de la maquina y etapas
+	"DB_Proceso".Estado := "FB_Modos_DB".Etapa;
+	"DB_Proceso".EtapaEstacion := "FB_Estacion_DB".Etapa;
+	"DB_Proceso".EtapaCinta := "FB_Cinta_DB".Etapa;
+	"DB_Proceso".EtapaRFID := "FB_RFID_DB".Etapa;
+	"DB_Proceso".EtapaMedida := "FB_Medida_DB".Etapa;
+	
+	//Medidas
+	"DB_Proceso".AlturaBG2 := "FB_Medida_DB".AlturaBG2;
+	"DB_Proceso".AlturaBG3 := "FB_Medida_DB".AlturaBG3;
+	"DB_Proceso".DifMm := "FB_Medida_DB".DifMm;
+	"DB_Proceso".RangoMin := "FB_Medida_DB".RangoMin;
+	"DB_Proceso".RangoMax := "FB_Medida_DB".RangoMax;
+	"DB_Proceso".UltimaDiferencia := "DB_Senales".TagEscribir.Diferencia;
+	
+	//Contador de piezas bien: flanco de subida de PiezaOK
+	IF "FB_Medida_DB".PiezaOK AND NOT #PiezaOKAnt THEN
+	    "DB_Proceso".PiezasOK := "DB_Proceso".PiezasOK + 1;
+	END_IF;
+	#PiezaOKAnt := "FB_Medida_DB".PiezaOK;
+	
+	//Contador de piezas mal: flanco de PiezaMal medida aqui (etapa 2),
+	//no las que ya venian rechazadas (etapa 4)
+	IF "FB_Medida_DB".PiezaMal AND NOT #PiezaMalAnt AND ("FB_Medida_DB".Etapa = 2) THEN
+	    "DB_Proceso".PiezasMal := "DB_Proceso".PiezasMal + 1;
+	    "DB_Proceso".CodigoErrorPieza := "FB_Medida_DB".CodError;
+	END_IF;
+	#PiezaMalAnt := "FB_Medida_DB".PiezaMal;
+	
+	//Tiempo de ciclo: desde que la estacion sale del reposo hasta el fin de ciclo
+	#EnCiclo := ("FB_Estacion_DB".Etapa <> 0);
+	IF #EnCiclo AND NOT #EnCicloAnt THEN
+	    #tInicio := TIME_TCK();
+	END_IF;
+	#EnCicloAnt := #EnCiclo;
+	#FinCiclo := ("FB_Estacion_DB".Etapa = 6);
+	IF #FinCiclo AND NOT #FinCicloAnt THEN
+	    "DB_Proceso".TiempoCicloMs := TIME_TO_DINT(TIME_TCK() - #tInicio);
+	END_IF;
+	#FinCicloAnt := #FinCiclo;
+	
+	//Puesta a cero desde el HMI
+	IF "DB_HMI".ResetContadores THEN
+	    "DB_Proceso".PiezasOK := 0;
+	    "DB_Proceso".PiezasMal := 0;
+	    "DB_Proceso".TiempoCicloMs := 0;
+	END_IF;
+	
+	//Palabra de alarmas (un bit por alarma; sirve tambien para los avisos del HMI)
+	"DB_Proceso".Alarmas := 16#0000;
+	"DB_Proceso".Alarmas.%X0 := "DB_Senales".Emergencia;
+	"DB_Proceso".Alarmas.%X1 := "FB_Medida_DB".SinTapa;
+	"DB_Proceso".Alarmas.%X2 := "DB_Senales".ErrorRFID;
+	"DB_Proceso".Alarmas.%X3 := "FB_Medida_DB".PiezaMal AND ("FB_Medida_DB".Etapa <> 4);
+	"DB_Proceso".Alarmas.%X4 := ("FB_Medida_DB".Etapa = 4);
+	"DB_Proceso".CodigoErrorRFID := "DB_Senales".CodigoError;
+	
+	//Sensores y actuadores
+	"DB_Proceso".PaletEntrada := "iPalet".iPaletIzq;
+	"DB_Proceso".PaletStopper := "iPalet".iPaletPosicionado;
+	"DB_Proceso".PaletSalida := "iPalet".iPaletDch;
+	"DB_Proceso".TapaDetectada := "iMedida".iPiezaEnPosicion_BG1;
+	"DB_Proceso".CintaMarcha := "oPalet".oCintaDch;
+	"DB_Proceso".StopperAbajo := "oPalet".oStopperDown;
+	"DB_Proceso".LuzRoja := "oMedida".oLuzRoja_PF1;
+	"DB_Proceso".LuzAmarilla := "oMedida".oLuzAmarilla_PF2;
+	"DB_Proceso".LuzVerde := "oMedida".oLuzVerde_PF3;
+END_FUNCTION_BLOCK
+
