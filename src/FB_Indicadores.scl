@@ -14,7 +14,6 @@ VERSION : 0.1
    VAR_TEMP 
       EnCiclo : Bool;
       FinCiclo : Bool;
-      i : Int;
       Pos : DInt;
       Ret : Int;
    END_VAR
@@ -92,13 +91,9 @@ BEGIN
 	    "DB_Proceso".CodigoAlarma := 0;
 	END_IF;
 	
-	//Traza RFID para la pasarela: al grabar el tag se copia lo grabado en una imagen
-	//de 90 bytes (bytes 2-29 en su sitio; 0-1 y 30-89, que esta estacion no lee, a 0)
+	//Traza RFID para la pasarela: al grabar el tag se copian los 90 bytes grabados
 	IF "DB_Senales".Escrito AND NOT #EscritoAnt THEN
-	    FOR #i := 0 TO 89 DO
-	        #BufferTraza[#i] := 16#00;
-	    END_FOR;
-	    #Pos := 2;
+	    #Pos := 0;
 	    #Ret := Serialize(SRC_VARIABLE := "DB_Senales".TagEscribir, DEST_ARRAY => #BufferTraza, POS := #Pos);
 	    "DB_Proceso".TrazaRFID := #BufferTraza;
 	END_IF;

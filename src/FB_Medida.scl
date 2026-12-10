@@ -119,7 +119,7 @@ BEGIN
 	
 	//Etapas 2 y 4: preparar lo que se graba en el tag
 	IF (#Etapa = 2) OR (#Etapa = 4) THEN
-	    "DB_Senales".TagEscribir := "DB_Senales".TagLeido; //Copia todo lo leido (bytes 2-29)
+	    "DB_Senales".TagEscribir := "DB_Senales".TagLeido; //Copia todo lo leido (bytes 0-89)
 	    "DB_Senales".TagEscribir.UltimaEstacion := #ESTA_ESTACION;
 	    "DB_Senales".TagEscribir.SiguienteEstacion := #SIGUIENTE_ESTACION;
 	    #RetVal := RD_SYS_T(#Ahora); //Mismo reloj que usa Front Cover

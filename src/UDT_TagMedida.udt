@@ -1,6 +1,7 @@
 ﻿TYPE "UDT_TagMedida"
 VERSION : 0.1
    STRUCT
+      Estaciones : Word;   // Tag bytes 0-1 - Generico: ruta, 1 bit por estacion (16#000F = las 4)
       UltimaEstacion : Byte;   // Tag byte 2 - Generico
       SiguienteEstacion : Byte;   // Tag byte 3 - Generico
       TiempoDia : Byte;   // Tag byte 4 - Generico
@@ -13,6 +14,7 @@ VERSION : 0.1
       RangoMax : Real;   // Tag bytes 20-23 - lo escribe Front Cover
       RangoMin : Real;   // Tag bytes 24-27 - lo escribe Front Cover
       Diferencia : Int;   // Tag bytes 28-29 - lo escribe Medida
+      Resto : Array[0..59] of Byte;   // Tag bytes 30-89 - Taladrado, Branch y demas (solo se copia)
    END_STRUCT;
 
 END_TYPE

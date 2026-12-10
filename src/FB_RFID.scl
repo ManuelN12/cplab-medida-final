@@ -3,12 +3,20 @@
 VERSION : 0.1
    VAR 
       Etapa : Int;
-      Buffer : Array[0..27] of Byte;   // Copia de los 28 bytes del lector
+      Bloque : Int;   // Bloque de 28 bytes en curso: 0, 1, 2, 3 (direcciones 0, 28, 56, 84)
+      Buffer : Array[0..27] of Byte;   // Ventana de 28 bytes del lector
+      Imagen : Array[0..111] of Byte;   // Memoria del tag, bytes 0-111 (4 bloques de 28; se usan 0-89)
    END_VAR
 
    VAR_TEMP 
       Pos : DInt;
       Ret : Int;
+      i : Int;
+   END_VAR
+
+   VAR CONSTANT 
+      TAM_BLOQUE : Int := 28;   // Bytes por lectura o escritura del lector
+      ULTIMO_BLOQUE : Int := 3;   // 4 bloques: 0-27, 28-55, 56-83, 84-111
    END_VAR
 
 
@@ -26,32 +34,50 @@ BEGIN
 	CASE #Etapa OF
 	    0://Reposo
 	        IF "DB_Senales".Leer AND NOT "iRFID".ixAntOff AND "iRFID".xTagPresent AND "iRFID".xReady THEN
+	            #Bloque := 0;
 	            #Etapa := 1;
 	        END_IF;
-	    1://Orden leer
+	    1://Orden leer (bloque #Bloque)
 	        IF NOT "iRFID".xReady AND "iRFID".xTagPresent THEN
 	            #Etapa := 2;
 	        END_IF;
 	    2://Leyendo
 	        IF "iRFID".xReady AND ("iRFID".wAdr = "oRFID".rwAdr) THEN
-	            //El lector real deja el dato cuando termina (xReady = 1):
-	            //los 28 bytes (tag bytes 2-29) pasan al UDT con nombres
+	            //El lector deja los 28 bytes del bloque: se guardan en su sitio de la imagen
 	            #Buffer := "iRFID".data;
-	            #Pos := 0;
-	            #Ret := Deserialize(SRC_ARRAY := #Buffer, DEST_VARIABLE => "DB_Senales".TagLeido, POS := #Pos);
-	            #Etapa := 3;
+	            FOR #i := 0 TO 27 DO
+	                #Imagen[#Bloque * #TAM_BLOQUE + #i] := #Buffer[#i];
+	            END_FOR;
+	            IF #Bloque < #ULTIMO_BLOQUE THEN
+	                #Bloque := #Bloque + 1;
+	                #Etapa := 9; //Quedan bloques por leer
+	            ELSE
+	                //Imagen completa: los bytes 0-89 pasan al UDT con nombres
+	                #Pos := 0;
+	                #Ret := Deserialize(SRC_ARRAY := #Imagen, DEST_VARIABLE => "DB_Senales".TagLeido, POS := #Pos);
+	                #Etapa := 3;
+	            END_IF;
 	        END_IF;
 	    3://Leido
-	        IF "DB_Senales".Escribir AND "iRFID".xReady THEN
+	        IF "DB_Senales".Escribir AND "iRFID".xReady AND NOT "iRFID".ixRead THEN
+	            //Lo que se graba (bytes 0-89) se pone sobre la imagen leida; 90-111 quedan como estaban
+	            #Pos := 0;
+	            #Ret := Serialize(SRC_VARIABLE := "DB_Senales".TagEscribir, DEST_ARRAY => #Imagen, POS := #Pos);
+	            #Bloque := 0;
 	            #Etapa := 4;
 	        END_IF;
-	    4://Orden escribir
+	    4://Orden escribir (bloque #Bloque)
 	        IF NOT "iRFID".xReady AND "iRFID".xTagPresent THEN
 	            #Etapa := 5;
 	        END_IF;
 	    5://Escribiendo
 	        IF "iRFID".xReady AND ("iRFID".wAdr = "oRFID".rwAdr) THEN
-	            #Etapa := 6;
+	            IF #Bloque < #ULTIMO_BLOQUE THEN
+	                #Bloque := #Bloque + 1;
+	                #Etapa := 10; //Quedan bloques por grabar
+	            ELSE
+	                #Etapa := 6;
+	            END_IF;
 	        END_IF;
 	    6://Escrito
 	        IF NOT "DB_Senales".Escribir THEN
@@ -65,18 +91,27 @@ BEGIN
 	        IF NOT "iRFID".ixAntOff AND NOT "DB_Senales".Leer AND NOT "DB_Senales".Escribir THEN
 	            #Etapa := 0;
 	        END_IF;
+	    9://Siguiente bloque de lectura: orden retirada hasta que el lector la suelta
+	        IF NOT "iRFID".ixRead AND "iRFID".xReady THEN
+	            #Etapa := 1;
+	        END_IF;
+	    10://Siguiente bloque de escritura: orden retirada hasta que el lector la suelta
+	        IF NOT "iRFID".ixWrite AND "iRFID".xReady THEN
+	            #Etapa := 4;
+	        END_IF;
 	END_CASE;
 	
 	//Salidas al lector (la orden se mantiene hasta que el lector termina)
 	"oRFID".oxRead := (#Etapa = 1) OR (#Etapa = 2);
 	"oRFID".oxWrite := (#Etapa = 4) OR (#Etapa = 5);
 	"oRFID".oxAntOff := (#Etapa = 7);
-	"oRFID".rwAdr := 16#0002; //Direccion 2 del tag: ventana de 28 bytes = bytes 2-29
+	"oRFID".rwAdr := INT_TO_WORD(#Bloque * #TAM_BLOQUE); //Direccion del bloque en el tag: 0, 28, 56, 84
 	
-	//Ventana a grabar en el tag (etapa 4): lo leido con nuestros campos cambiados
-	IF #Etapa = 4 THEN
-	    #Pos := 0;
-	    #Ret := Serialize(SRC_VARIABLE := "DB_Senales".TagEscribir, DEST_ARRAY => #Buffer, POS := #Pos);
+	//Bloque a grabar (etapas 4 y 5): sus 28 bytes de la imagen
+	IF (#Etapa = 4) OR (#Etapa = 5) THEN
+	    FOR #i := 0 TO 27 DO
+	        #Buffer[#i] := #Imagen[#Bloque * #TAM_BLOQUE + #i];
+	    END_FOR;
 	    "oRFID".dwData := #Buffer;
 	END_IF;
 	

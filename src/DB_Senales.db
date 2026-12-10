@@ -19,8 +19,8 @@ NON_RETAIN
       CodigoError : Byte;
       Trabajar : Bool;
       TrabajoHecho : Bool;
-      TagLeido : "UDT_TagMedida";   // Tag bytes 2-29 tal como se leyeron
-      TagEscribir : "UDT_TagMedida";   // Tag bytes 2-29 a grabar
+      TagLeido : "UDT_TagMedida";   // Tag bytes 0-89 tal como se leyeron
+      TagEscribir : "UDT_TagMedida";   // Tag bytes 0-89 a grabar
       Mantenimiento : Bool;   // Modos -> Cinta y Medida: modo mantenimiento activo
    END_VAR
 
