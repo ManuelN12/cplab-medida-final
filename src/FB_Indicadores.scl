@@ -7,11 +7,16 @@ VERSION : 0.1
       EnCicloAnt : Bool;   // Para el flanco de inicio de ciclo
       FinCicloAnt : Bool;   // Para el flanco de fin de ciclo
       tInicio : Time;   // Instante de inicio del ciclo (TIME_TCK)
+      EscritoAnt : Bool;   // Para el flanco de tag grabado
+      BufferTraza : Array[0..89] of Byte;   // Imagen del tag que se envia como traza
    END_VAR
 
    VAR_TEMP 
       EnCiclo : Bool;
       FinCiclo : Bool;
+      i : Int;
+      Pos : DInt;
+      Ret : Int;
    END_VAR
 
 
@@ -75,6 +80,30 @@ BEGIN
 	"DB_Proceso".Alarmas.%X3 := "FB_Medida_DB".PiezaMal AND ("FB_Medida_DB".Etapa <> 4);
 	"DB_Proceso".Alarmas.%X4 := ("FB_Medida_DB".Etapa = 4);
 	"DB_Proceso".CodigoErrorRFID := "DB_Senales".CodigoError;
+	
+	//Codigo de alarma para la pasarela (0 = ninguna). Si hay varias, se envia la de mas prioridad
+	IF "DB_Senales".ErrorRFID THEN
+	    "DB_Proceso".CodigoAlarma := 16#26; //Error del lector RFID
+	ELSIF "FB_Medida_DB".SinTapa THEN
+	    "DB_Proceso".CodigoAlarma := 16#24; //Falta la tapa
+	ELSIF "DB_Proceso".Alarmas.%X3 THEN
+	    "DB_Proceso".CodigoAlarma := BYTE_TO_INT("FB_Medida_DB".CodError); //16#21 bajo, 16#22 alto, 16#23 al reves
+	ELSE
+	    "DB_Proceso".CodigoAlarma := 0;
+	END_IF;
+	
+	//Traza RFID para la pasarela: al grabar el tag se copia lo grabado en una imagen
+	//de 90 bytes (bytes 2-29 en su sitio; 0-1 y 30-89, que esta estacion no lee, a 0)
+	IF "DB_Senales".Escrito AND NOT #EscritoAnt THEN
+	    FOR #i := 0 TO 89 DO
+	        #BufferTraza[#i] := 16#00;
+	    END_FOR;
+	    #Pos := 2;
+	    #Ret := Serialize(SRC_VARIABLE := "DB_Senales".TagEscribir, DEST_ARRAY => #BufferTraza, POS := #Pos);
+	    "DB_Proceso".TrazaRFID := #BufferTraza;
+	END_IF;
+	#EscritoAnt := "DB_Senales".Escrito;
+	"DB_Proceso".TrazaLista := "DB_Senales".Escrito;
 	
 	//Sensores y actuadores
 	"DB_Proceso".PaletEntrada := "iPalet".iPaletIzq;

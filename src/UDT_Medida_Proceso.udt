@@ -7,6 +7,7 @@ VERSION : 0.1
       EtapaRFID : Int;   // Etapa de FB_RFID
       EtapaMedida : Int;   // Etapa de FB_Medida
       UltimaDiferencia : Int;   // Ultima diferencia grabada en el tag (mm x 100)
+      CodigoAlarma : Int;   // Alarma activa para la pasarela (0 = ninguna; 16#21/22/23 pieza, 16#24 sin tapa, 16#26 error RFID)
       AlturaBG2 : Real;   // Altura medida por BG2
       AlturaBG3 : Real;   // Altura medida por BG3
       DifMm : Real;   // Diferencia BG3 - BG2 en mm
@@ -27,6 +28,8 @@ VERSION : 0.1
       LuzRoja : Bool;
       LuzAmarilla : Bool;
       LuzVerde : Bool;
+      TrazaLista : Bool;   // TRUE mientras el tag esta recien grabado: la pasarela envia la traza en el flanco
+      TrazaRFID : Array[0..89] of Byte;   // Imagen de la memoria del tag para la pasarela (bytes 2-29 grabados, resto a 0)
    END_STRUCT;
 
 END_TYPE
