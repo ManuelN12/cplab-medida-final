@@ -53,9 +53,9 @@ BEGIN
 	            #Etapa := 4; //Pieza ya rechazada por otra estacion: no se mide
 	        END_IF;
 	    1://Midiendo
-	        IF #T_Estable.Q AND "iPiezaEnPosicion" THEN
+	        IF #T_Estable.Q AND "iMedida".iPiezaEnPosicion_BG1 THEN
 	            #Etapa := 2; //La fibra ve la tapa
-	        ELSIF #T_Estable.Q AND NOT "iPiezaEnPosicion" THEN
+	        ELSIF #T_Estable.Q AND NOT "iMedida".iPiezaEnPosicion_BG1 THEN
 	            #Etapa := 3; //Sin tapa
 	        END_IF;
 	    2://Medida hecha
@@ -63,7 +63,7 @@ BEGIN
 	            #Etapa := 0;
 	        END_IF;
 	    3://Sin tapa: el palet se queda en el stopper
-	        IF ("iRearme" OR "DB_HMI".Rearme) AND "iPiezaEnPosicion" THEN
+	        IF ("iPalet".iRearme OR "DB_HMI".Rearme) AND "iMedida".iPiezaEnPosicion_BG1 THEN
 	            #Etapa := 1; //Han puesto la tapa y pulsado rearme: se vuelve a medir
 	        END_IF;
 	    4://Pieza ya rechazada
@@ -73,7 +73,7 @@ BEGIN
 	END_CASE;
 	
 	//Respuesta a la estacion, piloto amarillo y alarma
-	"oLuzAmarilla" := (#Etapa = 1) OR ("DB_Senales".Mantenimiento AND "DB_HMI".Man_Pilotos);
+	"oMedida".oLuzAmarilla_PF2 := (#Etapa = 1) OR ("DB_Senales".Mantenimiento AND "DB_HMI".Man_Pilotos);
 	"DB_Senales".TrabajoHecho := (#Etapa = 2) OR (#Etapa = 4);
 	#SinTapa := (#Etapa = 3);
 	
@@ -141,8 +141,8 @@ BEGIN
 	    #PiezaOK := FALSE;
 	    #PiezaMal := FALSE;
 	END_IF;
-	"oLuzVerde" := #PiezaOK OR ("DB_Senales".Mantenimiento AND "DB_HMI".Man_Pilotos);
-	"oLuzRoja" := (#PiezaMal AND "Clock_1Hz") OR (#Etapa = 3) //Parpadea: pieza mal. Fija: falta la tapa
+	"oMedida".oLuzVerde_PF3 := #PiezaOK OR ("DB_Senales".Mantenimiento AND "DB_HMI".Man_Pilotos);
+	"oMedida".oLuzRoja_PF1 := (#PiezaMal AND "Clock_1Hz") OR (#Etapa = 3) //Parpadea: pieza mal. Fija: falta la tapa
 	              OR ("DB_Senales".Mantenimiento AND "DB_HMI".Man_Pilotos);
 END_FUNCTION_BLOCK
 

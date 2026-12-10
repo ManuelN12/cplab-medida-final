@@ -1,0 +1,15 @@
+﻿TYPE "UDT_oMedida"
+VERSION : 0.1
+   STRUCT
+      oLuzRoja_PF1 : Bool;   // .0 Piloto rojo: pieza mal (parpadea) / falta tapa (fijo)
+      oLuzAmarilla_PF2 : Bool;   // .1 Piloto amarillo: midiendo
+      oLuzVerde_PF3 : Bool;   // .2 Piloto verde: pieza bien
+      Libre_b3 : Bool;
+      Libre_b4 : Bool;
+      Libre_b5 : Bool;
+      Libre_b6 : Bool;
+      Libre_b7 : Bool;
+   END_STRUCT;
+
+END_TYPE
+

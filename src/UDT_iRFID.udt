@@ -1,0 +1,18 @@
+﻿TYPE "UDT_iRFID"
+VERSION : 0.1
+   STRUCT
+      ixWrite : Bool;   // .0 Orden ejecutada: escribir
+      ixRead : Bool;   // .1 Orden ejecutada: leer
+      Libre_b2 : Bool;
+      Libre_b3 : Bool;
+      ixAntOff : Bool;   // .4 Antena apagada
+      xTagPresent : Bool;   // .5 Tag en el campo de la antena
+      xError : Bool;   // .6 Error
+      xReady : Bool;   // .7 RDY: orden terminada, datos validos
+      byErrorCode : Byte;   // Codigo de error del lector
+      wAdr : Word;   // Direccion del tag con la que ha trabajado
+      data : Array[0..27] of Byte;   // 28 bytes leidos
+   END_STRUCT;
+
+END_TYPE
+

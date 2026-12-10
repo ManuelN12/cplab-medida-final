@@ -1,0 +1,15 @@
+﻿TYPE "UDT_oPalet"
+VERSION : 0.1
+   STRUCT
+      oMarchaLuz : Bool;   // .0 Luz del boton de marcha
+      oResetLuz : Bool;   // .1 Luz del boton de rearme
+      oQ1 : Bool;   // .2 Luz Q1
+      oQ2 : Bool;   // .3 Luz Q2
+      oCintaDch : Bool;   // .4 Cinta hacia la derecha
+      oCintaIzq : Bool;   // .5 Cinta hacia la izquierda
+      oCintaSlow : Bool;   // .6 Velocidad baja
+      oStopperDown : Bool;   // .7 Bajar el stopper
+   END_STRUCT;
+
+END_TYPE
+

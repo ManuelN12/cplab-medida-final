@@ -1,0 +1,15 @@
+﻿TYPE "UDT_iPalet"
+VERSION : 0.1
+   STRUCT
+      iMarcha : Bool;   // .0 Boton de marcha
+      iParo : Bool;   // .1 Boton de paro (NC: 0 = pulsado)
+      iAutoMan : Bool;   // .2 Selector: 0 = Manual, 1 = Auto
+      iRearme : Bool;   // .3 Boton de rearme
+      iPaletPosicionado : Bool;   // .4 Inductivo 0: palet en el stopper
+      iSeta : Bool;   // .5 Seta de emergencia (NC: 0 = pulsada)
+      iPaletIzq : Bool;   // .6 Palet en la entrada
+      iPaletDch : Bool;   // .7 Palet en la salida
+   END_STRUCT;
+
+END_TYPE
+

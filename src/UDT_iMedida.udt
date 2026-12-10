@@ -1,0 +1,15 @@
+﻿TYPE "UDT_iMedida"
+VERSION : 0.1
+   STRUCT
+      iPiezaEnPosicion_BG1 : Bool;   // .0 Fibra optica BG1: detecta la tapa
+      Libre_b1 : Bool;   // .1
+      iBG2_Q1 : Bool;   // .2 Medidor BG2, salida Q1
+      iBG2_Q2 : Bool;   // .3 Medidor BG2, salida Q2 (en rango)
+      iBG3_Q1 : Bool;   // .4 Medidor BG3, salida Q1
+      iBG3_Q2 : Bool;   // .5 Medidor BG3, salida Q2 (en rango)
+      iPaletOK : Bool;   // .6
+      iFrontOK : Bool;   // .7
+   END_STRUCT;
+
+END_TYPE
+

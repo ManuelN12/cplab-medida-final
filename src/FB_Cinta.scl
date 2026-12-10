@@ -29,7 +29,7 @@ BEGIN
 	        END_IF;
 	        
 	    1:  // Hacia el stopper
-	        IF "iInd_0" THEN
+	        IF "iPalet".iPaletPosicionado THEN
 	            #Etapa := 2;
 	        END_IF;
 	        
@@ -49,17 +49,17 @@ BEGIN
 	        END_IF;   // 500 ms para que baje el stopper
 	        
 	    5:  // Pasar el stopper: cinta + stopper abajo
-	        IF NOT "iInd_0" THEN            // el palet ya no está en el stopper
+	        IF NOT "iPalet".iPaletPosicionado THEN            // el palet ya no está en el stopper
 	            #Etapa := 6;
 	        END_IF;
 	        
 	    6:  // Stopper arriba (para al siguiente palet), la cinta sigue
-	        IF "iPaletDer" THEN
+	        IF "iPalet".iPaletDch THEN
 	            #Etapa := 7;
 	        END_IF;
 	        
 	    7:  // Saliendo
-	        IF NOT "iPaletDer" THEN
+	        IF NOT "iPalet".iPaletDch THEN
 	            #Etapa := 8;
 	        END_IF;
 	        
@@ -70,12 +70,12 @@ BEGIN
 	END_CASE;
 	
 	// ===== 3. ACCIONES =====
-	"oCintaDer" := (#Etapa = 1) OR (#Etapa = 2) OR (#Etapa = 5) OR (#Etapa = 6) OR (#Etapa = 7)
+	"oPalet".oCintaDch := (#Etapa = 1) OR (#Etapa = 2) OR (#Etapa = 5) OR (#Etapa = 6) OR (#Etapa = 7)
 	               OR ("DB_Senales".Mantenimiento AND "DB_HMI".Man_CintaDer); //Mantenimiento desde el HMI
-	"oStopperAbajo" := (#Etapa = 4) OR (#Etapa = 5)
+	"oPalet".oStopperDown := (#Etapa = 4) OR (#Etapa = 5)
 	                   OR ("DB_Senales".Mantenimiento AND "DB_HMI".Man_StopperAbajo); //Mantenimiento desde el HMI
-	"oCintaIzq" := FALSE;      // nunca se usa en esta estación
-	"oCintaLenta" := FALSE;    // nunca se usa en esta estación
+	"oPalet".oCintaIzq := FALSE;      // nunca se usa en esta estación
+	"oPalet".oCintaSlow := FALSE;    // nunca se usa en esta estación
 	
 	"DB_Senales".PaletPosicionado := (#Etapa = 3);
 	"DB_Senales".PaletEvacuado := (#Etapa = 8);

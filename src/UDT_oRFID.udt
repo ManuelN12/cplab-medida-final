@@ -1,0 +1,18 @@
+﻿TYPE "UDT_oRFID"
+VERSION : 0.1
+   STRUCT
+      oxWrite : Bool;   // .0 Orden: escribir
+      oxRead : Bool;   // .1 Orden: leer
+      xBit2 : Bool;
+      xBit3 : Bool;
+      oxAntOff : Bool;   // .4 Orden: apagar la antena
+      oxBit5 : Bool;
+      oxBit6 : Bool;
+      oxBit7 : Bool;
+      byReserved : Byte;
+      rwAdr : Word;   // Direccion del tag
+      dwData : Array[0..27] of Byte;   // 28 bytes a escribir
+   END_STRUCT;
+
+END_TYPE
+

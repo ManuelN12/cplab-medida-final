@@ -15,25 +15,25 @@ VERSION : 0.1
 
 BEGIN
 	//Flancos de subida (boton fisico o boton del HMI)
-	#FlancoMarcha := ("iMarcha" OR "DB_HMI".Marcha) AND NOT #MarchaAnt;
-	#MarchaAnt := "iMarcha" OR "DB_HMI".Marcha;
-	#FlancoRearme := ("iRearme" OR "DB_HMI".Rearme) AND NOT #RearmeAnt;
-	#RearmeAnt := "iRearme" OR "DB_HMI".Rearme;
+	#FlancoMarcha := ("iPalet".iMarcha OR "DB_HMI".Marcha) AND NOT #MarchaAnt;
+	#MarchaAnt := "iPalet".iMarcha OR "DB_HMI".Marcha;
+	#FlancoRearme := ("iPalet".iRearme OR "DB_HMI".Rearme) AND NOT #RearmeAnt;
+	#RearmeAnt := "iPalet".iRearme OR "DB_HMI".Rearme;
 	//1. Forzado: Seta pulsada desde cualquier etapa -> 5
-	IF NOT "iSeta" THEN
+	IF NOT "iPalet".iSeta THEN
 	    #Etapa := 5;
 	END_IF;
 	CASE #Etapa OF
 	    0:  // Sin rearmar
-	        IF #FlancoRearme AND "iSeta" THEN
+	        IF #FlancoRearme AND "iPalet".iSeta THEN
 	            #Etapa := 1;
 	        END_IF;
 	    1: //Preparado
 	        IF "DB_HMI".Mantenimiento THEN
 	            #Etapa := 6; //Mantenimiento desde el HMI
-	        ELSIF #FlancoMarcha AND NOT "iAutoMan" AND ("iPaletIzq" OR "iPaletPosicionado") THEN
+	        ELSIF #FlancoMarcha AND NOT "iPalet".iAutoMan AND ("iPalet".iPaletIzq OR "iPalet".iPaletPosicionado) THEN
 	            #Etapa := 2; //Ciclo manual
-	        ELSIF #FlancoMarcha AND "iAutoMan" THEN
+	        ELSIF #FlancoMarcha AND "iPalet".iAutoMan THEN
 	            #Etapa := 3; //Ciclo automatico
 	        END_IF;
 	    2: //Ciclo manual
@@ -41,7 +41,7 @@ BEGIN
 	            #Etapa := 1;
 	        END_IF;
 	    3: //Ciclo automatico
-	        IF NOT "iParo" OR "DB_HMI".Paro THEN //Paro fisico es NC: 0 = pulsado
+	        IF NOT "iPalet".iParo OR "DB_HMI".Paro THEN //Paro fisico es NC: 0 = pulsado
 	            #Etapa := 4;
 	        END_IF;
 	    4: //Parando
@@ -49,7 +49,7 @@ BEGIN
 	            #Etapa := 1;
 	        END_IF;
 	    5: //Emergencia
-	        IF "iSeta" THEN
+	        IF "iPalet".iSeta THEN
 	            #Etapa := 0;
 	        END_IF;
 	    6: //Mantenimiento: los actuadores se mueven desde el HMI
@@ -62,9 +62,9 @@ BEGIN
 	"DB_Senales".CicloManual := (#Etapa = 2);
 	"DB_Senales".CicloAuto := (#Etapa = 3);
 	"DB_Senales".Mantenimiento := (#Etapa = 6);
-	"oRearmeLuz" := (#Etapa = 0);
-	"oMarchaLuz" := (#Etapa = 1) AND ("iAutoMan" OR "iPaletIzq" OR "iPaletPosicionado");
-	"oQ1" := (#Etapa = 3) OR (#Etapa = 4);
-	"oQ2" := (#Etapa = 5);
+	"oPalet".oResetLuz := (#Etapa = 0);
+	"oPalet".oMarchaLuz := (#Etapa = 1) AND ("iPalet".iAutoMan OR "iPalet".iPaletIzq OR "iPalet".iPaletPosicionado);
+	"oPalet".oQ1 := (#Etapa = 3) OR (#Etapa = 4);
+	"oPalet".oQ2 := (#Etapa = 5);
 END_FUNCTION_BLOCK
 

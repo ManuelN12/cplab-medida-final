@@ -1,0 +1,15 @@
+﻿TYPE "UDT_iStopper"
+VERSION : 0.1
+   STRUCT
+      iInd_0 : Bool;   // .0 Inductivo 0
+      iInd_1 : Bool;   // .1 Inductivo 1
+      iInd_2 : Bool;   // .2 Inductivo 2
+      iInd_3 : Bool;   // .3 Inductivo 3
+      encoderA : Bool;   // .4 Encoder canal A
+      encoderB : Bool;   // .5 Encoder canal B
+      Libre_b6 : Bool;   // .6
+      iStopperDown : Bool;   // .7 Stopper abajo
+   END_STRUCT;
+
+END_TYPE
+
